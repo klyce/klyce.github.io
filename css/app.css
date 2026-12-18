@@ -350,8 +350,7 @@ a { color: inherit; }
 .ai-mark .klyce-logo { width: 22px; height: 22px; animation: spin-slice 1.4s ease-in-out infinite; }
 .msg.assistant.streaming .ai-head .ai-mark { position: absolute; top: 10px; left: 0; }
 .msg.assistant.streaming.waiting .md { min-height: 26.35px; }
-.msg.assistant.streaming.waiting .md:not(:empty) { padding-left: 36px; display: flex; align-items: center; }
-.wirp-load-status { margin: 0; font-size: 13.5px; line-height: 26.35px; color: var(--text-2); }
+.wirp-load-status { margin: 0 !important; padding-left: 36px; font-size: 13.5px; line-height: 26.35px; color: var(--text-2); }
 .msg.assistant.streaming:not(.waiting) .ai-head .ai-mark { left: -40px; }
 .msg.assistant.streaming.has-reasoning .ai-head .ai-mark { top: 16px; left: -40px; }
 @media (max-width: 1140px) {

@@ -1054,7 +1054,7 @@
       const node = el.messages.querySelector(`.msg[data-id="${state.gen.msgId}"]`);
       if (node && node.classList.contains('waiting')) {
         const mdEl = $('.md', node);
-        if (mdEl) mdEl.innerHTML = `<p class="wirp-load-status">${esc(st.text)}</p>`;
+        if (mdEl) mdEl.innerHTML = `<p class="wirp-load-status" style="margin:0;padding-left:36px;font-size:13.5px;line-height:26.35px;color:var(--text-2)">${esc(st.text)}</p>`;
       }
     }
   });
