@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Klyce</title>
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="css/app.css" />
+  <link rel="stylesheet" href="css/code.css" />
+  <script>
+    // Apply the saved theme before first paint, so there is no flash.
+    (function () {
+      try {
+        var s = JSON.parse(localStorage.getItem('klyce.settings') || '{}');
+        var t = s.theme || 'system';
+        var dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        if (s.sidebarCollapsed) document.documentElement.classList.add('sb-collapsed');
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <div id="app" class="app">
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar" aria-label="Chats">
+      <div class="sb-top">
+        <button class="icon-btn sb-toggle" id="sbToggle" title="Toggle sidebar (Ctrl+B)" aria-label="Toggle sidebar" data-icon="sidebar"></button>
+        <a class="brand" href="#" id="brandHome" aria-label="Klyce home">
+          <span class="brand-mark" data-logo></span>
+          <span class="brand-name">Klyce</span>
+        </a>
+      </div>
+
+      <nav class="sb-nav">
+        <button class="sb-item sb-new" id="newChatBtn" title="New chat (Ctrl+Shift+O)">
+          <span class="sb-new-icon" data-icon="plus"></span><span class="sb-label">New chat</span>
+        </button>
+        <button class="sb-item" id="searchBtn" title="Search chats (Ctrl+K)">
+          <span data-icon="search"></span><span class="sb-label">Search</span>
+        </button>
+        <button class="sb-item" id="chatsBtn" title="All chats">
+          <span data-icon="chats"></span><span class="sb-label">Chats</span>
+        </button>
+      </nav>
+
+      <div class="sb-scroll" id="sbScroll">
+        <div class="sb-section" id="starredSection" hidden>
+          <div class="sb-heading">Starred</div>
+          <ul class="chat-list" id="starredList"></ul>
+        </div>
+        <div class="sb-section">
+          <div class="sb-heading">Recents</div>
+          <ul class="chat-list" id="recentList"></ul>
+          <div class="sb-empty" id="recentEmpty">No chats yet. Start one and it will show up here.</div>
+        </div>
+      </div>
+
+      <div class="sb-bottom">
+        <button class="profile-btn" id="profileBtn" aria-haspopup="menu">
+          <span class="avatar" id="profileAvatar">K</span>
+          <span class="profile-meta">
+            <span class="profile-name" id="profileName">You</span>
+            <span class="profile-plan" id="profilePlan">Klyce 300M · WIRP</span>
+          </span>
+          <span class="chev" data-icon="chevronUpDown"></span>
+        </button>
+      </div>
+    </aside>
+    <div class="sb-scrim" id="sbScrim"></div>
+
+    <!-- Main -->
+    <main class="main" id="main">
+      <header class="topbar">
+        <button class="icon-btn mobile-only" id="sbOpenMobile" aria-label="Open sidebar" data-icon="menu"></button>
+        <button class="title-btn" id="titleBtn" hidden aria-haspopup="menu">
+          <span id="chatTitle">New chat</span><span data-icon="chevronDown"></span>
+        </button>
+        <div class="topbar-spacer"></div>
+        <button class="ghost-btn" id="shareBtn" hidden title="Export this chat as Markdown">
+          <span data-icon="download"></span><span>Export</span>
+        </button>
+        <button class="icon-btn mobile-only" id="newChatMobile" aria-label="New chat" data-icon="compose"></button>
+      </header>
+
+      <section class="thread-wrap" id="threadWrap">
+        <!-- Welcome -->
+        <div class="welcome" id="welcome">
+          <div class="welcome-inner">
+            <div class="plan-pill" id="planPill"><span>Running on</span> <b id="planPillModel">Klyce 300M (WIRP)</b></div>
+            <h1 class="greeting">
+              <span class="greet-mark" data-logo></span>
+              <span id="greetingText">Good evening</span>
+            </h1>
+            <div id="composerSlotWelcome"></div>
+            <div class="chips" id="chips"></div>
+          </div>
+        </div>
+
+        <!-- Conversation -->
+        <div class="thread" id="thread" hidden>
+          <div class="messages" id="messages"></div>
+          <div class="thread-bottom-pad"></div>
+        </div>
+      </section>
+
+      <div class="composer-dock" id="composerDock" hidden>
+        <button class="scroll-down" id="scrollDown" hidden aria-label="Scroll to bottom" data-icon="arrowDown"></button>
+        <div id="composerSlotDock"></div>
+        <div class="disclaimer">Klyce can make mistakes. Check important info.</div>
+      </div>
+
+      <!-- Composer (moved between welcome and dock) -->
+      <form class="composer" id="composer" autocomplete="off">
+        <div class="attachments" id="attachments" hidden></div>
+        <textarea id="input" rows="1" placeholder="How can I help you today?" aria-label="Message Klyce"></textarea>
+        <div class="composer-row">
+          <div class="composer-left">
+            <button type="button" class="tool-btn" id="attachBtn" title="Add files" aria-label="Add files" data-icon="plus"></button>
+            <button type="button" class="tool-btn" id="toolsBtn" title="Options" aria-label="Options" data-icon="sliders"></button>
+            <input type="file" id="fileInput" multiple hidden />
+          </div>
+          <div class="composer-right">
+            <button type="button" class="model-btn" id="modelBtn" aria-haspopup="menu">
+              <span id="modelName">Klyce 300M</span><span data-icon="chevronDown"></span>
+            </button>
+            <button type="submit" class="send-btn" id="sendBtn" aria-label="Send message" disabled data-icon="arrowUp"></button>
+            <button type="button" class="send-btn stop" id="stopBtn" aria-label="Stop response" hidden data-icon="stop"></button>
+          </div>
+        </div>
+      </form>
+    </main>
+  </div>
+
+  <!-- Drop overlay -->
+  <div class="drop-overlay" id="dropOverlay" hidden>
+    <div class="drop-card"><span data-icon="upload"></span><div>Drop files to add them to the chat</div></div>
+  </div>
+
+  <!-- Menus / dialogs get rendered here -->
+  <div id="menuRoot"></div>
+  <div id="toastRoot" class="toast-root" aria-live="polite"></div>
+
+  <!-- Settings dialog -->
+  <dialog class="modal settings" id="settingsDlg">
+    <div class="modal-head">
+      <h2>Settings</h2>
+      <button class="icon-btn" data-close aria-label="Close" data-icon="x"></button>
+    </div>
+    <div class="settings-body">
+      <nav class="settings-tabs" id="settingsTabs">
+        <button data-tab="general" class="active">General</button>
+        <button data-tab="model">Model</button>
+        <button data-tab="data">Data</button>
+        <button data-tab="shortcuts">Shortcuts</button>
+        <button data-tab="about">About</button>
+      </nav>
+      <div class="settings-panes">
+        <!-- General -->
+        <section data-pane="general" class="pane active">
+          <h3>Profile</h3>
+          <label class="field">
+            <span>What should Klyce call you?</span>
+            <input type="text" id="setName" maxlength="40" placeholder="Your name" />
+          </label>
+          <h3>Appearance</h3>
+          <div class="theme-cards" id="themeCards">
+            <button data-theme-choice="light"><span class="tc tc-light"></span>Light</button>
+            <button data-theme-choice="dark"><span class="tc tc-dark"></span>Dark</button>
+            <button data-theme-choice="system"><span class="tc tc-system"></span>Match system</button>
+          </div>
+          <label class="field">
+            <span>Chat font</span>
+            <select id="setFont">
+              <option value="sans">Default (sans-serif)</option>
+              <option value="serif">Serif</option>
+              <option value="system">System UI</option>
+              <option value="dyslexic">Readable (wider spacing)</option>
+            </select>
+          </label>
+          <h3>Behaviour</h3>
+          <label class="switch-row">
+            <span><b>Send with Enter</b><small>When off, use Ctrl+Enter to send and Enter for a new line.</small></span>
+            <input type="checkbox" id="setEnterSend" class="switch" />
+          </label>
+          <label class="switch-row">
+            <span><b>Auto-scroll while streaming</b><small>Keep the newest text in view as it arrives.</small></span>
+            <input type="checkbox" id="setAutoScroll" class="switch" />
+          </label>
+        </section>
+
+        <!-- Model -->
+        <section data-pane="model" class="pane">
+          <h3>WIRP Local Engine (WebGPU / WASM)</h3>
+          <p class="hint">Runs real <b>GGUF Q4_K_M</b> models directly inside your browser using <b>WIRP</b> (WebInferenceRapidProtocol) — no server, no API key, and cached in OPFS for instant reloads.</p>
+          <p class="hint" id="wirpStatusText">Status: Not loaded yet (downloads on first message)</p>
+          <label class="field">
+            <span>Compute backend</span>
+            <select id="setWirpBackend">
+              <option value="auto">Auto (Fastest: WebGPU → WASM SIMD)</option>
+              <option value="webgpu">WebGPU</option>
+              <option value="wasm-simd-mt">WASM SIMD Multi-Thread</option>
+              <option value="wasm-simd">WASM SIMD Single-Thread</option>
+              <option value="wasm-scalar">WASM Scalar (Old Phones)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Context window</span>
+            <select id="setWirpContext">
+              <option value="1024">1024 tokens (lowest RAM)</option>
+              <option value="2048">2048 tokens (balanced)</option>
+              <option value="4096">4096 tokens (long chats)</option>
+            </select>
+          </label>
+          <div class="btn-row">
+            <button type="button" class="ghost-btn bordered" id="wirpLoadLocalBtn"><span data-icon="upload"></span>Load local .gguf</button>
+            <button type="button" class="ghost-btn bordered" id="wirpClearCacheBtn">Clear model cache</button>
+            <input type="file" id="wirpLocalFile" accept=".gguf" hidden />
+          </div>
+        </section>
+
+        <!-- Data -->
+        <section data-pane="data" class="pane">
+          <h3>Your chats</h3>
+          <p class="hint">Chats are saved in this browser only (localStorage). Nothing leaves your machine.</p>
+          <div class="stat-row" id="storageStat"></div>
+          <div class="btn-row">
+            <button type="button" class="ghost-btn bordered" id="exportAll"><span data-icon="download"></span>Export all (JSON)</button>
+            <button type="button" class="ghost-btn bordered" id="importAll"><span data-icon="upload"></span>Import</button>
+            <input type="file" id="importFile" accept="application/json,.json" hidden />
+          </div>
+          <h3>Danger zone</h3>
+          <div class="btn-row">
+            <button type="button" class="danger-btn" id="deleteAll">Delete all chats</button>
+            <button type="button" class="danger-btn" id="resetAll">Reset everything</button>
+          </div>
+        </section>
+
+        <!-- Shortcuts -->
+        <section data-pane="shortcuts" class="pane">
+          <h3>Keyboard shortcuts</h3>
+          <table class="kbd-table">
+            <tr><td>New chat</td><td><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>O</kbd></td></tr>
+            <tr><td>Search chats</td><td><kbd>Ctrl</kbd> <kbd>K</kbd></td></tr>
+            <tr><td>Toggle sidebar</td><td><kbd>Ctrl</kbd> <kbd>B</kbd></td></tr>
+            <tr><td>Focus the message box</td><td><kbd>/</kbd></td></tr>
+            <tr><td>Stop a response</td><td><kbd>Esc</kbd></td></tr>
+            <tr><td>Edit your last message</td><td><kbd>↑</kbd> in an empty box</td></tr>
+            <tr><td>Open settings</td><td><kbd>Ctrl</kbd> <kbd>,</kbd></td></tr>
+          </table>
+          <p class="hint">On macOS, use <kbd>⌘</kbd> in place of <kbd>Ctrl</kbd>.</p>
+        </section>
+
+        <!-- About -->
+        <section data-pane="about" class="pane">
+          <div class="about">
+            <span class="about-mark" data-logo></span>
+            <div>
+              <h3 style="margin-top:0">Klyce</h3>
+              <p class="hint">A chat interface in plain HTML, CSS and JavaScript powered locally by <b>WIRP</b> (WebInferenceRapidProtocol) for in-browser GGUF Q4_K_M inference on WebGPU and WASM SIMD128.</p>
+              <p class="hint">Version <span id="appVersion"></span></p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Search dialog -->
+  <dialog class="modal search" id="searchDlg">
+    <div class="search-head">
+      <span data-icon="search"></span>
+      <input type="text" id="searchInput" placeholder="Search chats…" />
+      <button class="icon-btn" data-close aria-label="Close" data-icon="x"></button>
+    </div>
+    <ul class="search-results" id="searchResults"></ul>
+  </dialog>
+
+  <!-- Generic confirm / prompt dialog -->
+  <dialog class="modal small" id="askDlg">
+    <form method="dialog" id="askForm">
+      <h2 id="askTitle"></h2>
+      <p id="askText" class="hint"></p>
+      <input type="text" id="askInput" hidden />
+      <div class="btn-row end">
+        <button value="cancel" class="ghost-btn bordered" id="askCancel">Cancel</button>
+        <button value="ok" class="primary-btn" id="askOk">OK</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="vendor/marked.umd.js"></script>
+  <script src="vendor/purify.min.js"></script>
+  <script src="vendor/highlight.min.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/providers.js"></script>
+  <script src="js/wirp-provider.js"></script>
+  <script src="js/markdown.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
