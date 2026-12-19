@@ -17,7 +17,7 @@
     temperature: 0.7,
     maxTokens: 512,
     stream: true,
-    systemPrompt: 'You are Klyce, a helpful, concise assistant.',
+    systemPrompt: '',
   };
 
   function read(key, fallback) {
@@ -31,12 +31,17 @@
 
   const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
 
+  const VALID_MODELS = ['klyce-300m', 'quill-500m'];
+  const LEGACY_SYSTEM_PROMPT = 'You are Klyce, a helpful, concise assistant.';
+
   function migrate(s) {
     s.provider = 'wirp';
     delete s.preset; delete s.endpoints; delete s.klyceModel;
     delete s.dummyModel; delete s.think;
     delete s.baseUrl; delete s.apiKey; delete s.model;
-    s.wirpModel = 'klyce-300m';
+    delete s.settingsVersion;
+    if (!VALID_MODELS.includes(s.wirpModel)) s.wirpModel = 'klyce-300m';
+    if (s.systemPrompt === LEGACY_SYSTEM_PROMPT) s.systemPrompt = '';
     if (!['auto', 'webgpu', 'wasm-simd-mt', 'wasm-simd', 'wasm-scalar'].includes(s.wirpBackend)) s.wirpBackend = 'auto';
     if (![1024, 2048, 4096].includes(Number(s.wirpContext))) s.wirpContext = 2048;
     return s;

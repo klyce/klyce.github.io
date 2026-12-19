@@ -578,7 +578,8 @@
 
   function historyFor(c, uptoIndex) {
     const out = [];
-    if (S.systemPrompt && S.systemPrompt.trim()) out.push({ role: 'system', content: S.systemPrompt.trim() });
+    const sp = (S.systemPrompt && S.systemPrompt.trim()) || currentModelSystemPrompt();
+    if (sp) out.push({ role: 'system', content: sp });
     for (let k = 0; k < uptoIndex; k++) {
       const m = c.messages[k];
       if (m.role === 'user') out.push({ role: 'user', content: m.content || '', attachments: m.attachments });
@@ -707,11 +708,19 @@
   function currentModelId() {
     return S.wirpModel || 'klyce-300m';
   }
-  function currentModelLabel() {
+  function currentModelObj() {
     const p = activeProvider();
     const id = currentModelId();
-    const m = (p.models || []).find((x) => x.id === id);
-    return m ? m.label : id || p.label;
+    return (p.models || []).find((x) => x.id === id) || null;
+  }
+  function currentModelLabel() {
+    const p = activeProvider();
+    const m = currentModelObj();
+    return m ? m.label : currentModelId() || p.label;
+  }
+  function currentModelSystemPrompt() {
+    const m = currentModelObj();
+    return (m && m.systemPrompt) || 'You are Klyce, a helpful, concise assistant.';
   }
 
   async function getModels() {
@@ -726,6 +735,9 @@
   function selectModel(providerId, modelId) {
     if (modelId === undefined) { modelId = providerId; providerId = 'wirp'; }
     Store.saveSettings({ provider: 'wirp', wirpModel: modelId });
+    if (window.WirpControl && window.WirpControl.syncSelectedModel) {
+      window.WirpControl.syncSelectedModel(S);
+    }
     renderModelBtn();
     renderProfile();
   }
@@ -1012,12 +1024,14 @@
   if ($('#setWirpBackend')) {
     on('#setWirpBackend', 'change', (e) => {
       Store.saveSettings({ wirpBackend: e.target.value });
+      if (window.WirpControl && window.WirpControl.syncSelectedModel) window.WirpControl.syncSelectedModel(S);
       toast(`WIRP backend set to ${e.target.value}`);
     });
   }
   if ($('#setWirpContext')) {
     on('#setWirpContext', 'change', (e) => {
       Store.saveSettings({ wirpContext: Number(e.target.value) || 2048 });
+      if (window.WirpControl && window.WirpControl.syncSelectedModel) window.WirpControl.syncSelectedModel(S);
       toast(`Context window set to ${e.target.value} tokens`);
     });
   }

@@ -1,7 +1,7 @@
 /*
  * Klyce model providers.
  *
- * Klyce runs locally via WIRP (WebInferenceRapidProtocol) with Klyce 300M on WebGPU / WASM SIMD128.
+ * Klyce runs locally via WIRP (WebInferenceRapidProtocol) with Klyce 300M (default) and Quill 500M on WebGPU / WASM SIMD128.
  *
  * Every provider has the same small interface:
  *

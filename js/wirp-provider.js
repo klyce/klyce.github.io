@@ -9,20 +9,25 @@
     {
       id: 'klyce-300m',
       label: 'Klyce 300M',
-      desc: 'Local Q4_K_M · 182 MB · WebGPU / WASM',
+      desc: 'Default · Fast Q4_K_M · 182 MB · WebGPU / WASM',
       source: 'klyce-ai/Klyce-300M-Instruct:Klyce-300M-Instruct-Q4_K_M.gguf',
+      systemPrompt:
+        'You are Klyce, a helpful, friendly, and honest conversational AI assistant created by Klyce AI. Your name is Klyce—you are not ChatGPT, Gemini, Claude, Llama, or any other AI model. Respond warmly and naturally to greetings and everyday conversation, keep track of the conversation across turns, and give clear, accurate answers. You communicate only in plain natural language: never invent slash commands, tools, plugins, or capabilities you do not have. If you do not know something, say so honestly.',
     },
     {
       id: 'quill-500m',
       label: 'Quill 500M',
-      desc: 'Local Q4_K_M · 182 MB · WebGPU / WASM',
+      desc: 'Smarter, bigger · Q4_K_M · 297 MB · WebGPU / WASM',
       source: 'klyce-ai/Quill-500M-Instruct:Quill-500M-Instruct-Q4_K_M.gguf',
+      systemPrompt:
+        'You are Quill, a warm, clear, and concise AI assistant created by Klyce AI. You are Quill—never ChatGPT, Gemini, Claude, Copilot, or any other AI model. Respond naturally and politely to greetings, maintain helpful multi-turn conversations, and help with general knowledge, writing, reasoning, and standard programming questions. Never invent fake slash commands, tool calls, or nonexistent CLI commands or flags, and never pretend you can execute commands, access local files, or browse the internet. If you do not know something or cannot perform an action, say so honestly.',
     },
   ];
 
   let wirpModulePromise = null;
   let engine = null;
   let loadedKey = null;
+  let loadedStatus = null;
   let loadPromise = null;
   let localFile = null;
   let localModelEntry = null;
@@ -71,11 +76,34 @@
     return { role: m.role, content };
   }
 
+  function modelKey(settings) {
+    const model = findModel(settings.wirpModel);
+    const backend = settings.wirpBackend || 'auto';
+    const maxContextLength = Number(settings.wirpContext) || 2048;
+    return `${model.id}|${backend}|${maxContextLength}|${model.id === 'local-gguf' && localFile ? localFile.name + ':' + localFile.size : ''}`;
+  }
+
+  function syncSelectedModel(settings) {
+    const model = findModel(settings.wirpModel);
+    const key = modelKey(settings);
+    if (engine && engine.isLoaded && loadedKey === key && loadedStatus) {
+      emitStatus(loadedStatus);
+    } else if (!loadPromise) {
+      emitStatus({
+        phase: 'idle',
+        text: `Not loaded yet (${model.label} downloads on first message)`,
+        percent: 0,
+        backend: null,
+        deviceLabel: null,
+      });
+    }
+  }
+
   async function ensureLoaded(settings, signal) {
     const model = findModel(settings.wirpModel);
     const backend = settings.wirpBackend || 'auto';
     const maxContextLength = Number(settings.wirpContext) || 2048;
-    const key = `${model.id}|${backend}|${maxContextLength}|${model.id === 'local-gguf' && localFile ? localFile.name + ':' + localFile.size : ''}`;
+    const key = modelKey(settings);
 
     if (engine && engine.isLoaded && loadedKey === key) {
       return engine;
@@ -128,13 +156,14 @@
       });
 
       loadedKey = key;
-      emitStatus({
+      loadedStatus = {
         phase: 'ready',
         text: `Ready · ${model.label} on ${stats.deviceLabel} (${(stats.loadMs / 1000).toFixed(2)}s${stats.fromCache ? ', cached' : ''})`,
         percent: 100,
         backend: stats.backend,
         deviceLabel: stats.deviceLabel,
-      });
+      };
+      emitStatus(loadedStatus);
       return engine;
     };
 
@@ -143,6 +172,7 @@
       return await loadPromise;
     } catch (err) {
       loadedKey = null;
+      loadedStatus = null;
       if (err && err.name !== 'AbortError') {
         emitStatus({ phase: 'error', text: `Load failed: ${err.message || err}`, percent: 0 });
       }
@@ -188,6 +218,7 @@
     clearCache,
     detectCapabilities: detectCaps,
     resetConversation,
+    syncSelectedModel,
     getStatus: () => lastStatus,
     getModels: getModelsList,
   };
@@ -198,6 +229,7 @@
     async listModels() { return getModelsList(); },
 
     async chat({ messages, settings, signal, onDelta }) {
+      const model = findModel(settings.wirpModel);
       const eng = await ensureLoaded(settings, signal);
       const formatted = messages.map(formatMessage);
       const maxTokens = Math.min(Number(settings.maxTokens) || 512, 1024);
@@ -215,13 +247,14 @@
         },
       });
 
-      emitStatus({
+      loadedStatus = {
         phase: 'ready',
-        text: `Ready · ${res.stats.decodeTokPerSec.toFixed(1)} tok/s decode · ${res.stats.prefillTokPerSec.toFixed(1)} tok/s prefill (${res.stats.deviceLabel})`,
+        text: `Ready · ${model.label} · ${res.stats.decodeTokPerSec.toFixed(1)} tok/s decode · ${res.stats.prefillTokPerSec.toFixed(1)} tok/s prefill (${res.stats.deviceLabel})`,
         percent: 100,
         backend: res.stats.backend,
         deviceLabel: res.stats.deviceLabel,
-      });
+      };
+      emitStatus(loadedStatus);
 
       return {
         content: res.text,
