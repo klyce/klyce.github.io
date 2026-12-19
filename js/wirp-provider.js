@@ -12,6 +12,12 @@
       desc: 'Local Q4_K_M · 182 MB · WebGPU / WASM',
       source: 'klyce-ai/Klyce-300M-Instruct:Klyce-300M-Instruct-Q4_K_M.gguf',
     },
+    {
+      id: 'quill-500m',
+      label: 'Quill 500M',
+      desc: 'Local Q4_K_M · 182 MB · WebGPU / WASM',
+      source: 'klyce-ai/Quill-500M-Instruct:Quill-500M-Instruct-Q4_K_M.gguf',
+    },
   ];
 
   let wirpModulePromise = null;
